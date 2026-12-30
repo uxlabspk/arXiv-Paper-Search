@@ -188,13 +188,29 @@
                                 <span class="inner-circle block w-4 h-4 rounded-full bg-textHi shadow absolute top-1 left-1 transition-transform"></span>
                             </label>
                         </div>
-                        <span class="text-[11.5px] text-muted"><%= aiEnabled ? 'Mistral connected' : 'No API key — heuristic fallbacks' %></span>
+                        <span class="text-[11.5px] text-muted">
+                            <% if (aiEnabled && typeof aiProviders !== 'undefined' && aiProviders.length) { %>
+                                <%= aiProviders.map(p => p.label + ' · ' + p.model).join('  →  ') %>
+                            <% } else { %>
+                                No AI provider — heuristic fallbacks
+                            <% } %>
+                        </span>
                     </div>
                     <label class="flex items-center gap-2.5 cursor-pointer">
                         <input type="checkbox" name="extract_fulltext" checked class="accent-amber w-3.5 h-3.5">
                         <span class="text-[13px] text-textBase">Retrieve legal full text (Unpaywall / arXiv / OA)</span>
                     </label>
                 </div>
+
+                <p class="text-[11.5px] text-muted leading-relaxed border-t border-border pt-4">
+                    AI providers are configured in <code class="font-mono text-amber">.env</code> via
+                    <code class="font-mono text-amber">AI_PROVIDER</code> /
+                    <code class="font-mono text-amber">AI_PROVIDERS</code> —
+                    openai, xai (Grok), gemini, mistral, groq, deepseek, openrouter, ollama, llamacpp, lmstudio, custom.
+                    The chain falls back to the next provider automatically; local models need only
+                    <code class="font-mono text-amber">OLLAMA_BASE_URL</code> or
+                    <code class="font-mono text-amber">LLAMACPP_BASE_URL</code>.
+                </p>
 
                 <button type="submit"
                     class="w-full bg-amber text-bg border-none px-5 py-[13px] font-mono text-[13px] font-semibold tracking-[0.08em] uppercase flex items-center justify-center gap-2.5 cursor-pointer hover:bg-cream transition-[background,transform] hover:-translate-y-px">

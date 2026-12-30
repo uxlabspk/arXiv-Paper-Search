@@ -60,19 +60,25 @@ const extractClaims = (md: string): { claim: string; citation: number }[] => {
   const paragraphs = body.split(/\n\s*\n/);
 
   for (const para of paragraphs) {
-    if (/^#{1,3}\s/.test(para.trim())) continue; // skip headings
-    const nums = parseCitations(para);
+    // Drop heading lines but keep the body text that follows them in the
+    // same block (LLMs often put a heading and its first sentence together).
+    const cleaned = para.replace(/^\s{0,3}#{1,6}\s.*$/gm, '').trim();
+    if (cleaned.length < 10) continue;
+
+    const nums = parseCitations(cleaned);
     if (nums.length === 0) continue;
-    const sentences = para
+
+    const sentences = cleaned
       .replace(/^[-*]\s+/gm, '')
       .split(/(?<=[.!?;])\s+|\n+/)
       .map(s => s.trim())
-      .filter(s => s.length > 30 && /\[\d+\]/.test(s));
+      .filter(s => s.length > 15 && /\[\d+\]/.test(s));
+
     for (const s of sentences) {
       for (const n of parseCitations(s)) claims.push({ claim: truncate(s, 500), citation: n });
     }
     if (claims.length === 0 && nums.length) {
-      claims.push({ claim: truncate(para, 500), citation: nums[0] });
+      claims.push({ claim: truncate(cleaned, 500), citation: nums[0] });
     }
   }
   return claims.slice(0, 60);

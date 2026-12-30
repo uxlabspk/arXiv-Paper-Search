@@ -4,7 +4,7 @@ dotenv.config();
 import express from 'express';
 import path from 'path';
 import { searchArxiv, SortCriterion, AIFilterResult } from './services/arxiv.service';
-import { isAIEnabled } from './services/ai.service';
+import { isAIEnabled, aiStatus, warmupAI } from './services/ai.service';
 import { marked } from 'marked';
 
 import { fileURLToPath } from 'url';
@@ -28,11 +28,16 @@ const __dirname = dirname(__filename);
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-// Check AI configuration on startup
-if (isAIEnabled()) {
-  console.log('AI filtering is ENABLED');
+// Resolve the AI provider chain (probes Ollama / llama.cpp if nothing else is
+// configured) and report what is active.
+await warmupAI();
+const AI_STATUS = aiStatus();
+if (AI_STATUS.enabled) {
+  console.log(
+    `AI stages ENABLED: ${AI_STATUS.providers.map(p => `${p.label} (${p.model})`).join(' → ')}`
+  );
 } else {
-  console.log('AI filtering is DISABLED - papers will not be filtered by AI');
+  console.log('AI stages DISABLED — deterministic fallbacks will be used');
 }
 console.log(`Discovery sources enabled: ${enabledSources().map(s => s.label).join(', ') || 'none'}`);
 if (!process.env.CONTACT_EMAIL && !process.env.UNPAYWALL_EMAIL) {
@@ -135,6 +140,7 @@ app.get('/review', (req, res) => {
     sources: enabledSources().map(s => ({ id: s.id, label: s.label })),
     defaults: DEFAULT_CONFIG,
     aiEnabled: isAIEnabled(),
+    aiProviders: AI_STATUS.providers,
     error: null,
   });
 });
@@ -155,6 +161,7 @@ app.post('/review/new', async (req, res) => {
       sources: enabledSources().map(s => ({ id: s.id, label: s.label })),
       defaults: DEFAULT_CONFIG,
       aiEnabled: isAIEnabled(),
+      aiProviders: AI_STATUS.providers,
       error: 'Please enter a research question of at least 10 characters.',
     });
   }

@@ -7,7 +7,9 @@
     "start": "tsx src/index.ts",
     "dev": "nodemon --watch 'src/**/*.ts' --exec 'tsx src/index.ts'",
     "build:css": "npx @tailwindcss/cli -i ./src/css/main.css -o ./public/css/style.css",
-    "build": "npm run build:css"
+    "build": "npm run build:css",
+    "test:ai": "tsx tests/ai-providers.test.ts",
+    "mock:ai": "tsx tests/mock-ai-server.ts 8099"
   },
   "repository": {
     "type": "git",

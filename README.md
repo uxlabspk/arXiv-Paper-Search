@@ -51,7 +51,53 @@ Sources are selected per review in the UI. Any source that is unavailable (missi
 
 ### AI vs heuristic
 
-Every LLM-heavy stage (query expansion, screening, evidence extraction, synthesis, drafting, claim verification) uses Mistral AI when `AI_FILTER_ENABLED=true` and a valid key are present, and **falls back to deterministic heuristics** otherwise — keyword coverage scoring, vocabulary-based clustering, templated report drafting. The pipeline always completes.
+Every LLM-heavy stage (query expansion, screening, evidence extraction, synthesis, drafting, claim verification) uses an AI provider when configured, and **falls back to deterministic heuristics** otherwise — keyword coverage scoring, vocabulary-based clustering, templated report drafting. The pipeline always completes.
+
+---
+
+## AI providers
+
+One abstraction (`src/services/ai/`) serves both the quick-search filter and every pipeline stage. Configure a single provider or an ordered fallback chain — the first provider that answers wins, and auth/billing/rate-limit failures move automatically to the next one.
+
+| Provider | Id | Config |
+|----------|----|--------|
+| OpenAI | `openai` | `OPENAI_API_KEY`, `OPENAI_MODEL`, `OPENAI_BASE_URL` |
+| xAI (Grok) | `xai` | `XAI_API_KEY`, `XAI_MODEL` |
+| Google Gemini | `gemini` | `GEMINI_API_KEY`, `GEMINI_MODEL` (native `generateContent`) |
+| Groq | `groq` | `GROQ_API_KEY`, `GROQ_MODEL` |
+| DeepSeek | `deepseek` | `DEEPSEEK_API_KEY`, `DEEPSEEK_MODEL` |
+| OpenRouter | `openrouter` | `OPENROUTER_API_KEY`, `OPENROUTER_MODEL` |
+| Mistral AI | `mistral` | `MISTRAL_API_KEY`, `MISTRAL_MODEL`, `MISTRAL_ENDPOINT` |
+| Ollama | `ollama` | `OLLAMA_BASE_URL` (default `http://localhost:11434/v1`), `OLLAMA_MODEL` — no key |
+| llama.cpp | `llamacpp` | `LLAMACPP_BASE_URL` (default `http://localhost:8080/v1`), `LLAMACPP_MODEL` — no key |
+| LM Studio | `lmstudio` | `LMSTUDIO_BASE_URL` (default `http://localhost:1234/v1`) — no key |
+| Any OpenAI-compatible gateway | `custom` | `CUSTOM_AI_BASE_URL`, `CUSTOM_AI_API_KEY`, `CUSTOM_AI_MODEL` |
+
+```bash
+# single provider
+AI_PROVIDER=openai
+
+# ordered fallback chain — used when the first one fails
+AI_PROVIDERS=openai,gemini,ollama
+
+# disable all AI stages (heuristics only)
+AI_FILTER_ENABLED=false
+```
+
+If neither `AI_PROVIDER` nor `AI_PROVIDERS` is set, every *configured* provider is used in the canonical order above. Local runtimes are auto-discovered: when nothing cloud-based is configured the app probes `localhost` for Ollama / llama.cpp / LM Studio and logs what it finds.
+
+Behaviour worth knowing:
+
+- **JSON mode with graceful degradation** — providers are asked for `response_format: json_object`; if a server rejects it (many local models do) the request is retried once without JSON mode and the answer is parsed tolerantly.
+- **Error classification** — 401/403 (auth) and 402 (billing) skip to the next provider immediately; 429/5xx/network errors retry with backoff before falling back.
+- **Local models need no key** — only a base URL; `Authorization` is omitted entirely.
+
+Test the layer without spending tokens:
+
+```bash
+npm run test:ai      # 22 assertions against mock OpenAI + Gemini servers
+npm run mock:ai      # mock LLM on :8099 — point AI_PROVIDER=openai at it
+```
 
 ---
 
@@ -179,7 +225,8 @@ Browser               Dark UI with sort, filter stats, CSV export
 | Styling | **Tailwind CSS 4** |
 | HTTP Client | **Axios** |
 | XML Parsing | **fast-xml-parser** |
-| AI API | **Mistral AI** (optional) |
+| AI Layer | **Provider-agnostic** — OpenAI, Grok, Gemini, Groq, DeepSeek, OpenRouter, Mistral, Ollama, llama.cpp, LM Studio (optional) |
+| Storage | **SQLite** via `node:sqlite` |
 | Dev Server | **tsx + nodemon** |
 
 ---
@@ -217,7 +264,10 @@ arxiv-paper-search/
 │   │   └── index.ts              # registry (disabled adapters are skipped)
 │   ├── services/
 │   │   ├── arxiv.service.ts      # arXiv API integration & Paper types
-│   │   └── ai.service.ts         # Mistral filtering + chatJSON() for pipeline stages
+│   │   ├── ai.service.ts         # provider-agnostic facade (chatJSON, filtering)
+│   │   └── ai/
+│   │       ├── providers.ts      # OpenAI-compatible + Gemini transports
+│   │       └── registry.ts       # provider registry, chain, local probing
 │   └── utils/
 │       ├── http.ts               # rate-limited, retrying HTTP client
 │       └── text.ts               # normalisation, title similarity, DOI/id extraction
@@ -228,6 +278,9 @@ arxiv-paper-search/
 │   ├── review.ejs                # Live pipeline progress + stage panels + report
 │   └── 404.ejs
 ├── data/                         # SQLite db + extracted full texts (gitignored)
+├── tests/
+│   ├── ai-providers.test.ts      # 22 assertions vs mock OpenAI/Gemini servers
+│   └── mock-ai-server.ts         # mock LLM for local pipeline testing
 ├── public/
 │   └── css/
 │       └── style.css             # Compiled Tailwind output
@@ -247,14 +300,17 @@ All settings live in `.env`:
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `PORT` | `3000` | Server port |
+| `AI_FILTER_ENABLED` | `true` | Master AI switch (`false` = heuristics only) |
+| `AI_PROVIDER` | — | Single AI provider id (see provider table) |
+| `AI_PROVIDERS` | — | Ordered fallback chain, comma separated (e.g. `openai,gemini,ollama`) |
+| `OPENAI_API_KEY` / `XAI_API_KEY` / `GEMINI_API_KEY` / `GROQ_API_KEY` / `DEEPSEEK_API_KEY` / `OPENROUTER_API_KEY` / `MISTRAL_API_KEY` | `''` | Provider credentials (whichever you use) |
+| `OLLAMA_BASE_URL` / `LLAMACPP_BASE_URL` / `LMSTUDIO_BASE_URL` | localhost defaults | Local OpenAI-compatible runtimes (no key needed) |
 | `CONTACT_EMAIL` | `''` | Polite-pool email (Crossref/OpenAlex) + **required by Unpaywall** for OA PDFs |
 | `CORE_API_KEY` | `''` | Enables the CORE discovery source |
 | `SEMANTIC_SCHOLAR_API_KEY` | `''` | Raises Semantic Scholar rate limits |
 | `DB_PATH` | `./data/reviews.db` | SQLite location for reviews/papers |
-| `MISTRAL_API_KEY` | `''` | Mistral AI API key |
-| `AI_FILTER_ENABLED` | `false` | Enable AI-powered relevance filtering + pipeline AI stages |
-| `MISTRAL_MODEL` | `mistral-tiny-latest` | Model to use |
-| `MISTRAL_ENDPOINT` | `https://api.mistral.ai/v1/chat/completions` | Custom API endpoint |
+| `MISTRAL_MODEL` | `mistral-small-latest` | Model for the Mistral provider |
+| `MISTRAL_ENDPOINT` | `https://api.mistral.ai/v1` | Custom Mistral/base URL (full `…/chat/completions` URLs accepted) |
 
 ---
 
