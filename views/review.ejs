@@ -1,0 +1,979 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Systematic Review — <%= review.question.slice(0, 60) %></title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@300;400;500;600&display=swap"
+        rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        bg: '#0e0e0e', surface: '#161616', surface2: '#1f1f1f',
+                        border: '#2a2a2a', borderHi: '#3d3d3d', amber: '#e8a735',
+                        amberDim: '#c08820', cream: '#f5ead8', muted: '#7a7a7a',
+                        textBase: '#d9d9d9', textHi: '#f0f0f0', red: '#e05252',
+                        green: '#5fc88f',
+                    },
+                    fontFamily: {
+                        mono: ['"IBM Plex Mono"', 'monospace'],
+                        serif: ['"Libre Baskerville"', 'serif'],
+                        sans: ['"DM Sans"', 'sans-serif'],
+                    },
+                    boxShadow: { amber: '0 0 0 3px rgba(232,167,53,0.12)' },
+                    keyframes: {
+                        fadeUp: { from: { opacity: '0', transform: 'translateY(12px)' }, to: { opacity: '1', transform: 'translateY(0)' } },
+                        pulse: { '0%,100%': { opacity: '1' }, '50%': { opacity: '.45' } },
+                    },
+                    animation: { fadeUp: 'fadeUp 0.4s both', pulse: 'pulse 1.4s ease-in-out infinite' },
+                },
+            },
+        }
+    </script>
+    <style>
+        html { scroll-behavior: smooth; }
+        body::before {
+            content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 0;
+            background-image: linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px),
+                             linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px);
+            background-size: 40px 40px;
+        }
+        .logo-mark::after { content: ''; position: absolute; inset: 3px; background: #e8a735; opacity: 0.15; }
+        .tab-btn.active { background: #e8a735; color: #0e0e0e; border-color: #e8a735; }
+        .panel { display: none; }
+        .panel.active { display: block; }
+        #log { scrollbar-width: thin; scrollbar-color: #2a2a2a transparent; }
+        #log::-webkit-scrollbar { width: 6px; }
+        #log::-webkit-scrollbar-thumb { background: #2a2a2a; }
+        .prose-review h1 { font-size: 26px; color: #f0f0f0; font-family: 'Libre Baskerville', serif; margin: 1.6rem 0 .8rem; }
+        .prose-review h2 { font-size: 19px; color: #e8a735; font-family: 'IBM Plex Mono', monospace; margin: 1.8rem 0 .7rem; letter-spacing: .02em; }
+        .prose-review h3 { font-size: 15.5px; color: #f0f0f0; margin: 1.3rem 0 .5rem; font-weight: 600; }
+        .prose-review p { margin: .7rem 0; line-height: 1.75; color: #d9d9d9; font-size: 14.5px; }
+        .prose-review ul, .prose-review ol { margin: .7rem 0 .7rem 1.3rem; color: #d9d9d9; font-size: 14.5px; }
+        .prose-review ul { list-style: disc; } .prose-review ol { list-style: decimal; }
+        .prose-review li { margin: .3rem 0; line-height: 1.65; }
+        .prose-review strong { color: #f5ead8; }
+        .prose-review a { color: #e8a735; text-decoration: underline; }
+        .prose-review blockquote { border-left: 2px solid #e8a735; padding-left: 1rem; color: #a9a9a9; margin: 1rem 0; }
+        .prose-review hr { border-color: #2a2a2a; margin: 1.6rem 0; }
+        .prose-review code { font-family: 'IBM Plex Mono', monospace; background: #1f1f1f; padding: .1rem .35rem; font-size: 13px; }
+        .prose-review table { width: 100%; border-collapse: collapse; margin: 1rem 0; font-size: 13.5px; }
+        .prose-review th, .prose-review td { border: 1px solid #2a2a2a; padding: .5rem .7rem; text-align: left; }
+        .prose-review th { background: #1f1f1f; color: #f0f0f0; }
+        table.data { width: 100%; border-collapse: collapse; font-size: 13px; }
+        table.data th { background: #1f1f1f; color: #7a7a7a; font-family: 'IBM Plex Mono', monospace; font-size: 10.5px;
+            text-transform: uppercase; letter-spacing: .06em; text-align: left; padding: .55rem .75rem; border-bottom: 1px solid #2a2a2a; }
+        table.data td { padding: .6rem .75rem; border-bottom: 1px solid #232323; color: #d9d9d9; vertical-align: top; }
+        table.data tr:hover td { background: #1a1a1a; }
+    </style>
+</head>
+
+<body class="font-sans bg-bg text-textBase min-h-screen overflow-x-hidden antialiased">
+
+    <div class="fixed rounded-full pointer-events-none z-0 w-[600px] h-[600px] -top-[200px] -left-[150px] blur-[120px]"
+        style="background:rgba(232,167,53,0.06)"></div>
+
+    <!-- HEADER -->
+    <header class="sticky top-0 z-[100] bg-bg/85 backdrop-blur-xl border-b border-border">
+        <div class="container mx-auto px-7 h-16 flex items-center justify-between">
+            <a href="/" class="flex items-center gap-3.5 no-underline">
+                <div class="logo-mark w-9 h-9 border border-amber flex items-center justify-center relative">
+                    <svg class="w-[18px] h-[18px] text-amber relative z-10" fill="none" viewBox="0 0 24 24"
+                        stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                            d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                    </svg>
+                </div>
+                <span class="font-mono text-[15px] font-semibold text-textHi tracking-[0.05em]">
+                    arXiv<span class="text-amber">Search</span>
+                </span>
+            </a>
+            <nav class="hidden md:flex items-center gap-6">
+                <a href="/" class="text-[13px] font-medium text-muted hover:text-textHi transition-colors no-underline">Quick
+                    Search</a>
+                <a href="/review"
+                    class="text-[13px] font-medium text-amber hover:text-cream transition-colors no-underline">Systematic
+                    Review</a>
+                <div class="w-px h-5 bg-border"></div>
+                <a href="https://github.com/uxlabspk/arXiv-Paper-Search"
+                    class="text-[13px] font-medium text-muted hover:text-textHi transition-colors no-underline">GitHub</a>
+            </nav>
+        </div>
+    </header>
+
+    <%
+        const st = (n) => steps.find(x => x.step_no === n) || { status: 'pending', summary: '', detailObj: {} };
+        const dt = (n) => st(n).detailObj || {};
+        const kw = dt(1);
+        const disc = dt(2);
+        const dd = dt(3);
+        const sc = dt(4);
+        const ft = dt(5);
+        const ev = dt(6);
+        const rv = dt(8);
+        const vf = dt(9);
+        const fmt = (n) => (n ?? 0).toLocaleString();
+    %>
+
+    <div class="relative z-[1] container mx-auto px-5 py-10 max-w-6xl">
+
+        <!-- TITLE + STATUS -->
+        <div class="mb-8 animate-fadeUp">
+            <div class="flex items-start justify-between gap-5 flex-wrap">
+                <div class="min-w-0 flex-1">
+                    <p class="font-mono text-[11px] text-amber tracking-[0.14em] uppercase mb-2.5">Systematic review ·
+                        <%= review.id %></p>
+                    <h1 class="font-serif text-[26px] md:text-[33px] text-textHi leading-snug mb-3">
+                        <%= review.question %>
+                    </h1>
+                    <p class="font-mono text-[11.5px] text-muted">
+                        started <%= new Date(review.created_at).toLocaleString() %> ·
+                        max <%= review.configObj.maxInclude %> included ·
+                        <%= review.configObj.maxPerSource %>/source ·
+                        AI <%= review.configObj.useAI ? 'on' : 'off' %>
+                    </p>
+                </div>
+                <span id="status-badge"
+                    class="font-mono text-[11px] uppercase tracking-widest px-4 py-2 border shrink-0
+                    <%= review.status === 'completed' ? 'text-green border-green/40'
+                        : review.status === 'failed' ? 'text-red border-red/40'
+                        : review.status === 'running' ? 'text-amber border-amber/40 animate-pulse' : 'text-muted border-border' %>">
+                    <%= review.status === 'running' || review.status === 'pending' ? (running ? 'running' : review.status) : review.status %>
+                </span>
+            </div>
+        </div>
+
+        <div class="grid lg:grid-cols-[1fr_340px] gap-6 mb-10">
+
+            <!-- STEP LIST -->
+            <div class="bg-surface border border-border">
+                <div class="px-5 py-3.5 border-b border-border flex items-center justify-between">
+                    <span class="font-mono text-[11px] text-muted tracking-[0.1em] uppercase">Pipeline progress</span>
+                    <span id="progress-count" class="font-mono text-[11px] text-amber">
+                        <%= steps.filter(s => s.status === 'done').length %>/9
+                    </span>
+                </div>
+                <ul id="step-list" class="divide-y divide-[#232323]">
+                    <% stepDefs.forEach(def => { const s = st(def.no); %>
+                    <li id="step-<%= def.no %>" data-step="<%= def.no %>"
+                        class="px-5 py-3.5 flex items-start gap-4 transition-colors">
+                        <span class="step-icon font-mono text-[12px] w-7 h-7 border flex items-center justify-center shrink-0 mt-0.5
+                            <%= s.status === 'done' ? 'text-green border-green/40'
+                                : s.status === 'running' ? 'text-amber border-amber/40 animate-pulse'
+                                : s.status === 'failed' ? 'text-red border-red/40'
+                                : 'text-muted border-border' %>">
+                            <%= s.status === 'done' ? '✓' : s.status === 'failed' ? '!' : def.no %>
+                        </span>
+                        <div class="min-w-0 flex-1">
+                            <div class="flex items-center gap-2.5 flex-wrap">
+                                <span class="text-[13.5px] font-medium text-textHi"><%= def.name %></span>
+                                <span class="step-status font-mono text-[10px] uppercase tracking-wider
+                                    <%= s.status === 'done' ? 'text-green' : s.status === 'running' ? 'text-amber'
+                                        : s.status === 'failed' ? 'text-red' : 'text-muted' %>">
+                                    <%= s.status %>
+                                </span>
+                            </div>
+                            <p class="text-[11.5px] text-muted mt-0.5"><%= def.description %></p>
+                            <p class="step-summary text-[12.5px] text-textBase mt-1.5 leading-snug"><%= s.summary || '' %></p>
+                        </div>
+                    </li>
+                    <% }) %>
+                </ul>
+            </div>
+
+            <!-- LIVE LOG -->
+            <div class="bg-surface border border-border flex flex-col max-h-[520px]">
+                <div class="px-5 py-3.5 border-b border-border flex items-center justify-between">
+                    <span class="font-mono text-[11px] text-muted tracking-[0.1em] uppercase">Live log</span>
+                    <span id="log-dot" class="w-1.5 h-1.5 rounded-full <%= running ? 'bg-amber animate-pulse' : 'bg-border' %>"></span>
+                </div>
+                <div id="log" class="flex-1 overflow-y-auto px-4 py-3 font-mono text-[11.5px] leading-relaxed space-y-1.5">
+                    <% if (!running) { %>
+                    <p class="text-muted">Pipeline finished — reload for the latest state.</p>
+                    <% } %>
+                </div>
+            </div>
+        </div>
+
+        <!-- TABS -->
+        <div class="flex flex-wrap gap-2 mb-6" id="tabs">
+            <% const tabs = [
+                ['queries', '1 · Query & Discovery'],
+                ['dedup', '3 · Deduplication'],
+                ['screening', '4 · Screening'],
+                ['fulltext', '5 · Full Text'],
+                ['evidence', '6 · Evidence'],
+                ['synthesis', '7 · Synthesis'],
+                ['report', '8 · Review'],
+                ['verify', '9 · Verification'],
+            ]; %>
+            <% tabs.forEach(([id, label], i) => { %>
+            <button data-tab="<%= id %>"
+                class="tab-btn <%= i === 0 ? 'active' : '' %> font-mono text-[11.5px] uppercase tracking-wider px-3.5 py-2 border border-border text-muted hover:text-textHi hover:border-borderHi transition-all">
+                <%= label %>
+            </button>
+            <% }) %>
+        </div>
+
+        <!-- ================= PANELS ================= -->
+
+        <!-- 1+2: QUERIES & DISCOVERY -->
+        <section id="panel-queries" class="panel active">
+            <div class="bg-surface border border-border p-6 mb-5">
+                <h2 class="font-mono text-[12px] text-amber tracking-[0.1em] uppercase mb-4">Generated search strategy
+                    <span class="text-muted normal-case tracking-normal ml-2">(<%= kw.method === 'llm' ? 'AI-generated' : 'heuristic fallback' %>)</span>
+                </h2>
+                <div class="grid md:grid-cols-2 gap-6">
+                    <div>
+                        <p class="text-[11px] text-muted uppercase tracking-wider mb-2">Keywords</p>
+                        <div class="flex flex-wrap gap-1.5 mb-5">
+                            <% (kw.keywords || []).forEach(k => { %>
+                            <span class="font-mono text-[11.5px] bg-bg border border-border px-2 py-1 text-textBase"><%= k %></span>
+                            <% }) %>
+                            <% if (!(kw.keywords || []).length) { %>
+                            <span class="text-[12.5px] text-muted">Not generated yet.</span>
+                            <% } %>
+                        </div>
+                        <p class="text-[11px] text-muted uppercase tracking-wider mb-2">Synonyms</p>
+                        <div class="flex flex-wrap gap-1.5">
+                            <% (kw.synonyms || []).forEach(k => { %>
+                            <span class="font-mono text-[11.5px] bg-bg border border-border px-2 py-1 text-muted"><%= k %></span>
+                            <% }) %>
+                            <% if (!(kw.synonyms || []).length) { %>
+                            <span class="text-[12.5px] text-muted">None (heuristic mode).</span>
+                            <% } %>
+                        </div>
+                    </div>
+                    <div>
+                        <p class="text-[11px] text-muted uppercase tracking-wider mb-2">Search queries</p>
+                        <ol class="space-y-1.5">
+                            <% (kw.queries || []).forEach((q, i) => { %>
+                            <li class="font-mono text-[11.5px] bg-bg border border-border px-2.5 py-1.5 text-amber break-all">
+                                <%= i + 1 %>. <%= q %>
+                            </li>
+                            <% }) %>
+                            <% if (!(kw.queries || []).length) { %>
+                            <li class="text-[12.5px] text-muted">Not generated yet.</li>
+                            <% } %>
+                        </ol>
+                        <div class="grid grid-cols-2 gap-4 mt-5">
+                            <div>
+                                <p class="text-[11px] text-muted uppercase tracking-wider mb-1.5">Inclusion</p>
+                                <ul class="text-[12.5px] text-textBase space-y-1 list-disc pl-4">
+                                    <% (kw.inclusionCriteria || []).forEach(c => { %><li><%= c %></li><% }) %>
+                                </ul>
+                            </div>
+                            <div>
+                                <p class="text-[11px] text-muted uppercase tracking-wider mb-1.5">Exclusion</p>
+                                <ul class="text-[12.5px] text-textBase space-y-1 list-disc pl-4">
+                                    <% (kw.exclusionCriteria || []).forEach(c => { %><li><%= c %></li><% }) %>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-surface border border-border p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="font-mono text-[12px] text-amber tracking-[0.1em] uppercase">Concurrent discovery</h2>
+                    <span class="font-mono text-[11.5px] text-muted">
+                        <%= fmt(disc.total) %> records · <%= (disc.sources || []).length %> sources
+                    </span>
+                </div>
+                <table class="data">
+                    <thead>
+                        <tr>
+                            <th>Source</th>
+                            <th>Query used</th>
+                            <th class="text-right">Results</th>
+                            <th class="text-right">Time</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <% (disc.sources || []).forEach(s => { %>
+                        <tr>
+                            <td class="text-textHi font-medium"><%= s.label %></td>
+                            <td class="font-mono text-[11.5px] text-muted break-all"><%= s.query %></td>
+                            <td class="text-right font-mono"><%= s.count %></td>
+                            <td class="text-right font-mono text-muted"><%= (s.ms / 1000).toFixed(1) %>s</td>
+                            <td class="font-mono text-[11.5px] <%= s.error && !s.count ? 'text-red' : 'text-green' %>">
+                                <%= s.error && !s.count ? s.error : 'ok' %>
+                            </td>
+                        </tr>
+                        <% }) %>
+                        <% if (!(disc.sources || []).length) { %>
+                        <tr>
+                            <td colspan="5" class="text-muted text-center py-6">Discovery has not run yet.</td>
+                        </tr>
+                        <% } %>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- 3: DEDUP -->
+        <section id="panel-dedup" class="panel">
+            <div class="bg-surface border border-border p-6">
+                <h2 class="font-mono text-[12px] text-amber tracking-[0.1em] uppercase mb-5">Deduplication</h2>
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
+                    <div class="bg-bg border border-border p-4">
+                        <p class="font-mono text-[26px] text-textHi"><%= fmt(dd.totalRecords) %></p>
+                        <p class="text-[11px] text-muted uppercase tracking-wider mt-1">Raw records</p>
+                    </div>
+                    <div class="bg-bg border border-border p-4">
+                        <p class="font-mono text-[26px] text-green"><%= fmt(dd.uniquePapers) %></p>
+                        <p class="text-[11px] text-muted uppercase tracking-wider mt-1">Unique papers</p>
+                    </div>
+                    <div class="bg-bg border border-border p-4">
+                        <p class="font-mono text-[26px] text-amber"><%= fmt(dd.duplicatesRemoved) %></p>
+                        <p class="text-[11px] text-muted uppercase tracking-wider mt-1">Duplicates removed</p>
+                    </div>
+                    <div class="bg-bg border border-border p-4">
+                        <p class="font-mono text-[26px] text-textHi"><%= fmt(dd.fuzzyTitleMatches) %></p>
+                        <p class="text-[11px] text-muted uppercase tracking-wider mt-1">Fuzzy title merges</p>
+                    </div>
+                </div>
+                <div class="grid md:grid-cols-2 gap-6">
+                    <div>
+                        <p class="text-[11px] text-muted uppercase tracking-wider mb-2">Matching order</p>
+                        <ul class="text-[13px] text-textBase space-y-1.5 list-disc pl-4">
+                            <% (dd.method || []).forEach(m => { %><li><%= m %></li><% }) %>
+                        </ul>
+                        <p class="text-[12px] text-muted mt-4">
+                            Duplicates keep a pointer to the surviving record; source lists are merged into it.
+                        </p>
+                    </div>
+                    <div>
+                        <p class="text-[11px] text-muted uppercase tracking-wider mb-2">Surviving papers per source</p>
+                        <div class="space-y-1.5">
+                            <% Object.entries(dd.survivingSources || {}).forEach(([k, v]) => { %>
+                            <div class="flex items-center gap-3">
+                                <span class="text-[12.5px] text-textBase w-36"><%= k %></span>
+                                <div class="flex-1 h-2 bg-bg border border-border">
+                                    <div class="h-full bg-amber" style="width: <%= dd.uniquePapers ? Math.round(100 * v / dd.uniquePapers) : 0 %>%"></div>
+                                </div>
+                                <span class="font-mono text-[11.5px] text-muted w-6 text-right"><%= v %></span>
+                            </div>
+                            <% }) %>
+                            <% if (!Object.keys(dd.survivingSources || {}).length) { %>
+                            <p class="text-[12.5px] text-muted">Not run yet.</p>
+                            <% } %>
+                        </div>
+                        <p class="text-[11.5px] text-muted mt-4">
+                            Total duplicate rows: <span class="text-amber"><%= fmt(duplicateCount) %></span> of
+                            <%= fmt(totalCount) %> stored records.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4: SCREENING -->
+        <section id="panel-screening" class="panel">
+            <div class="bg-surface border border-border p-6 mb-5">
+                <div class="flex items-center justify-between mb-5">
+                    <h2 class="font-mono text-[12px] text-amber tracking-[0.1em] uppercase">Screening</h2>
+                    <span class="font-mono text-[11.5px] text-muted">
+                        <%= fmt(sc.included) %> included / <%= fmt(sc.excluded) %> excluded of
+                        <%= fmt(sc.candidates) %> unique · <%= sc.screeningMethod === 'llm' ? 'AI screen' : 'heuristic' %>
+                    </span>
+                </div>
+                <div class="grid grid-cols-3 gap-3 mb-6">
+                    <div class="bg-bg border border-border p-4 text-center">
+                        <p class="font-mono text-[24px] text-green"><%= fmt(sc.included) %></p>
+                        <p class="text-[11px] text-muted uppercase tracking-wider mt-1">Included</p>
+                    </div>
+                    <div class="bg-bg border border-border p-4 text-center">
+                        <p class="font-mono text-[24px] text-red"><%= fmt(sc.excluded) %></p>
+                        <p class="text-[11px] text-muted uppercase tracking-wider mt-1">Excluded</p>
+                    </div>
+                    <div class="bg-bg border border-border p-4 text-center">
+                        <p class="font-mono text-[24px] text-amber"><%= fmt(sc.maxInclude) %></p>
+                        <p class="text-[11px] text-muted uppercase tracking-wider mt-1">Ceiling</p>
+                    </div>
+                </div>
+
+                <% if ((sc.topExcluded || []).length) { %>
+                <p class="text-[11px] text-muted uppercase tracking-wider mb-2">Sample exclusion reasons</p>
+                <table class="data mb-6">
+                    <thead>
+                        <tr>
+                            <th class="w-14">Id</th>
+                            <th>Title</th>
+                            <th>Reason</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <% sc.topExcluded.forEach(p => { %>
+                        <tr>
+                            <td class="font-mono text-muted">#<%= p.id %></td>
+                            <td class="text-textHi"><%= p.title %></td>
+                            <td class="text-muted"><%= p.reason %></td>
+                        </tr>
+                        <% }) %>
+                    </tbody>
+                </table>
+                <% } %>
+
+                <p class="text-[11px] text-muted uppercase tracking-wider mb-2">Included studies (<%= papers.length %>)</p>
+                <table class="data">
+                    <thead>
+                        <tr>
+                            <th class="w-14">Cite</th>
+                            <th>Title</th>
+                            <th class="w-16 text-right">Year</th>
+                            <th class="w-24 text-right">Score</th>
+                            <th class="w-40">Theme</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <% papers.forEach((p, i) => { %>
+                        <tr>
+                            <td class="font-mono text-amber">[<%= i + 1 %>]</td>
+                            <td>
+                                <span class="text-textHi"><%= p.title %></span>
+                                <span class="block text-[11.5px] text-muted mt-0.5"><%= p.authors %>
+                                    <% if (p.venue) { %>· <%= p.venue %><% } %>
+                                    <% if (p.doi) { %>· DOI <%= p.doi %><% } %>
+                                </span>
+                            </td>
+                            <td class="text-right font-mono text-muted"><%= p.year || '—' %></td>
+                            <td class="text-right font-mono text-amber"><%= (p.relevance_score ?? 0).toFixed(2) %></td>
+                            <td class="text-[12.5px] text-muted"><%= p.theme || '—' %></td>
+                        </tr>
+                        <% }) %>
+                        <% if (!papers.length) { %>
+                        <tr>
+                            <td colspan="5" class="text-muted text-center py-6">Screening has not produced results yet.</td>
+                        </tr>
+                        <% } %>
+                    </tbody>
+                </table>
+            </div>
+
+            <% if (excluded.length) { %>
+            <div class="bg-surface border border-border p-6">
+                <p class="text-[11px] text-muted uppercase tracking-wider mb-3">Excluded studies (first <%= excluded.length %>)</p>
+                <table class="data">
+                    <thead>
+                        <tr>
+                            <th class="w-14">Id</th>
+                            <th>Title</th>
+                            <th class="w-20 text-right">Score</th>
+                            <th class="w-1/3">Exclusion reason</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <% excluded.forEach(p => { %>
+                        <tr>
+                            <td class="font-mono text-muted">#<%= p.id %></td>
+                            <td class="text-textBase"><%= p.title %></td>
+                            <td class="text-right font-mono text-muted"><%= (p.relevance_score ?? 0).toFixed(2) %></td>
+                            <td class="text-muted text-[12.5px]"><%= p.reason || '—' %></td>
+                        </tr>
+                        <% }) %>
+                    </tbody>
+                </table>
+            </div>
+            <% } %>
+        </section>
+
+        <!-- 5: FULL TEXT -->
+        <section id="panel-fulltext" class="panel">
+            <div class="bg-surface border border-border p-6">
+                <div class="flex items-center justify-between mb-5">
+                    <h2 class="font-mono text-[12px] text-amber tracking-[0.1em] uppercase">Full-text retrieval</h2>
+                    <span class="font-mono text-[11.5px] text-muted">
+                        <%= fmt(ft.downloaded) %>/<%= fmt(ft.attempted) %> retrieved ·
+                        <%= fmt((ft.totalChars || 0) / 1000).replace('.0', '') %>k chars
+                    </span>
+                </div>
+                <div class="grid grid-cols-4 gap-3 mb-5">
+                    <div class="bg-bg border border-border p-4 text-center">
+                        <p class="font-mono text-[24px] text-green"><%= fmt(ft.downloaded) %></p>
+                        <p class="text-[11px] text-muted uppercase tracking-wider mt-1">Downloaded</p>
+                    </div>
+                    <div class="bg-bg border border-border p-4 text-center">
+                        <p class="font-mono text-[24px] text-muted"><%= fmt(ft.noAccess) %></p>
+                        <p class="text-[11px] text-muted uppercase tracking-wider mt-1">No OA copy</p>
+                    </div>
+                    <div class="bg-bg border border-border p-4 text-center">
+                        <p class="font-mono text-[24px] text-red"><%= fmt(ft.failed) %></p>
+                        <p class="text-[11px] text-muted uppercase tracking-wider mt-1">Failed</p>
+                    </div>
+                    <div class="bg-bg border border-border p-4 text-center">
+                        <p class="font-mono text-[24px] text-amber"><%= fmt(ft.attempted) %></p>
+                        <p class="text-[11px] text-muted uppercase tracking-wider mt-1">Attempted</p>
+                    </div>
+                </div>
+                <p class="text-[12px] text-muted mb-4"><%= ft.note || 'Only legally accessible copies (publisher / arXiv / Unpaywall OA locations) are downloaded.' %></p>
+                <table class="data">
+                    <thead>
+                        <tr>
+                            <th class="w-14">Id</th>
+                            <th>Title</th>
+                            <th class="w-28">Status</th>
+                            <th class="w-24 text-right">Chars</th>
+                            <th class="w-28">Via</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <% (ft.papers || []).forEach(p => { %>
+                        <tr>
+                            <td class="font-mono text-muted">#<%= p.id %></td>
+                            <td class="text-textHi"><%= p.title %></td>
+                            <td class="font-mono text-[11.5px] <%= p.status === 'downloaded' ? 'text-green' : p.status === 'failed' ? 'text-red' : 'text-muted' %>">
+                                <%= p.status %>
+                                <% if (p.note) { %><span class="block text-muted normal-case font-sans text-[11px] mt-0.5 truncate" title="<%= p.note %>"><%= p.note %></span><% } %>
+                            </td>
+                            <td class="text-right font-mono text-muted"><%= fmt(p.chars) %></td>
+                            <td class="font-mono text-[11.5px] text-muted"><%= p.chars ? 'pdf' : '—' %></td>
+                        </tr>
+                        <% }) %>
+                        <% if (!(ft.papers || []).length) { %>
+                        <tr>
+                            <td colspan="5" class="text-muted text-center py-6">Full-text retrieval has not run yet.</td>
+                        </tr>
+                        <% } %>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- 6: EVIDENCE -->
+        <section id="panel-evidence" class="panel">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="font-mono text-[12px] text-amber tracking-[0.1em] uppercase">Extracted evidence</h2>
+                <span class="font-mono text-[11.5px] text-muted">
+                    <%= fmt(ev.llmExtracted || 0) %> AI · <%= fmt(ev.heuristicExtracted || 0) %> heuristic ·
+                    <%= fmt(ev.abstractOnly || 0) %> abstract-only
+                </span>
+            </div>
+            <div class="space-y-4">
+                <% papers.forEach((p, i) => { const e = p.evidence; %>
+                <div class="bg-surface border border-border p-6">
+                    <div class="flex items-start justify-between gap-4 mb-4">
+                        <div class="min-w-0">
+                            <p class="text-[14.5px] text-textHi leading-snug">
+                                <span class="font-mono text-amber mr-2">[<%= i + 1 %>]</span><%= p.title %>
+                            </p>
+                            <p class="text-[11.5px] text-muted mt-1">
+                                <%= p.year || 'n/a' %> · <%= p.venue || '—' %>
+                                <% if (p.fulltext_status === 'downloaded') { %> · full text ✓<% } else { %> · abstract only<% } %>
+                            </p>
+                        </div>
+                        <span class="font-mono text-[10px] uppercase tracking-wider px-2 py-1 border text-muted border-border shrink-0">
+                            <%= e ? e.source : 'pending' %>
+                        </span>
+                    </div>
+                    <% if (e) { %>
+                    <div class="grid md:grid-cols-2 gap-x-8 gap-y-4">
+                        <div>
+                            <p class="text-[10.5px] text-muted uppercase tracking-wider mb-1.5">Methodology</p>
+                            <p class="text-[13px] text-textBase leading-relaxed"><%= e.methodology %></p>
+                        </div>
+                        <div>
+                            <p class="text-[10.5px] text-muted uppercase tracking-wider mb-1.5">Dataset</p>
+                            <p class="text-[13px] text-textBase leading-relaxed"><%= e.dataset %></p>
+                        </div>
+                        <div>
+                            <p class="text-[10.5px] text-muted uppercase tracking-wider mb-1.5">Results</p>
+                            <ul class="text-[13px] text-textBase space-y-1 list-disc pl-4">
+                                <% (e.results || []).forEach(r => { %><li class="leading-snug"><%= r %></li><% }) %>
+                                <% if (!(e.results || []).length) { %><li class="text-muted">None extracted</li><% } %>
+                            </ul>
+                        </div>
+                        <div>
+                            <p class="text-[10.5px] text-muted uppercase tracking-wider mb-1.5">Contributions</p>
+                            <ul class="text-[13px] text-textBase space-y-1 list-disc pl-4">
+                                <% (e.contributions || []).forEach(r => { %><li class="leading-snug"><%= r %></li><% }) %>
+                                <% if (!(e.contributions || []).length) { %><li class="text-muted">None extracted</li><% } %>
+                            </ul>
+                        </div>
+                        <div class="md:col-span-2 border-t border-border pt-4">
+                            <p class="text-[10.5px] text-muted uppercase tracking-wider mb-1.5">Limitations</p>
+                            <ul class="text-[13px] text-textBase space-y-1 list-disc pl-4">
+                                <% (e.limitations || []).forEach(r => { %><li class="leading-snug"><%= r %></li><% }) %>
+                                <% if (!(e.limitations || []).length) { %><li class="text-muted">None extracted</li><% } %>
+                            </ul>
+                        </div>
+                        <% if ((e.keyQuotes || []).length) { %>
+                        <div class="md:col-span-2">
+                            <p class="text-[10.5px] text-muted uppercase tracking-wider mb-1.5">Key quotes</p>
+                            <div class="flex flex-wrap gap-2">
+                                <% e.keyQuotes.forEach(q => { %>
+                                <span class="text-[12px] text-muted italic border-l-2 border-amber pl-2.5"><%= q %></span>
+                                <% }) %>
+                            </div>
+                        </div>
+                        <% } %>
+                    </div>
+                    <% } else { %>
+                    <p class="text-[12.5px] text-muted">Evidence extraction pending.</p>
+                    <% } %>
+                </div>
+                <% }) %>
+                <% if (!papers.length) { %>
+                <div class="bg-surface border border-border p-6 text-center text-muted text-[13px]">
+                    No included papers yet.
+                </div>
+                <% } %>
+            </div>
+        </section>
+
+        <!-- 7: SYNTHESIS -->
+        <section id="panel-synthesis" class="panel">
+            <div class="bg-surface border border-border p-6 mb-5">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="font-mono text-[12px] text-amber tracking-[0.1em] uppercase">Synthesis</h2>
+                    <span class="font-mono text-[11.5px] text-muted">
+                        <%= synthesis ? (synthesis.method === 'llm' ? 'AI synthesis' : 'heuristic grouping') : 'pending' %>
+                    </span>
+                </div>
+                <% if (synthesis) { %>
+                <% if (synthesis.crossCutting) { %>
+                <div class="border-l-2 border-amber pl-4 mb-6">
+                    <p class="text-[10.5px] text-muted uppercase tracking-wider mb-1.5">Cross-cutting patterns</p>
+                    <p class="text-[13.5px] text-textBase leading-relaxed"><%= synthesis.crossCutting %></p>
+                </div>
+                <% } %>
+                <div class="space-y-4 mb-6">
+                    <% (synthesis.themes || []).forEach((t, i) => { %>
+                    <div class="bg-bg border border-border p-5">
+                        <div class="flex items-center justify-between gap-4 mb-2">
+                            <p class="text-[14px] text-textHi font-medium">
+                                <span class="font-mono text-amber mr-2">T<%= i + 1 %></span><%= t.name %>
+                            </p>
+                            <span class="font-mono text-[11px] text-muted shrink-0">
+                                <%= (t.paperIds || []).length %> studies
+                                <% const nums = (t.paperIds || []).map(id => papers.findIndex(p => p.id === id) + 1).filter(n => n > 0); %>
+                                <% if (nums.length) { %>[<%= nums.join(', ') %>]<% } %>
+                            </span>
+                        </div>
+                        <p class="text-[13px] text-textBase leading-relaxed mb-3"><%= t.overview %></p>
+                        <% if ((t.findings || []).length) { %>
+                        <ul class="text-[13px] text-textBase space-y-1 list-disc pl-4 mb-3">
+                            <% t.findings.forEach(f => { %><li class="leading-snug"><%= f %></li><% }) %>
+                        </ul>
+                        <% } %>
+                        <% if ((t.disagreements || []).length) { %>
+                        <div class="border-t border-border pt-3 mt-3">
+                            <p class="text-[10.5px] text-red uppercase tracking-wider mb-1.5">Disagreements</p>
+                            <% t.disagreements.forEach(d => { %>
+                            <p class="text-[12.5px] text-textBase mb-1.5">
+                                <span class="text-textHi font-medium"><%= d.topic %>:</span>
+                                <%= (d.positions || []).join(' ↔ ') %>
+                            </p>
+                            <% }) %>
+                        </div>
+                        <% } %>
+                    </div>
+                    <% }) %>
+                </div>
+
+                <% if ((synthesis.researchGaps || []).length) { %>
+                <div class="mb-5">
+                    <p class="text-[10.5px] text-amber uppercase tracking-wider mb-2">Research gaps</p>
+                    <ul class="space-y-2">
+                        <% synthesis.researchGaps.forEach(g => { %>
+                        <li class="bg-bg border border-border px-4 py-3">
+                            <p class="text-[13.5px] text-textHi"><%= g.gap %></p>
+                            <p class="text-[11.5px] text-muted mt-1">Support: <%= g.support %></p>
+                        </li>
+                        <% }) %>
+                    </ul>
+                </div>
+                <% } %>
+
+                <% if (synthesis.methodologicalNotes) { %>
+                <div class="border-t border-border pt-4">
+                    <p class="text-[10.5px] text-muted uppercase tracking-wider mb-1.5">Methodological notes</p>
+                    <p class="text-[13px] text-textBase leading-relaxed"><%= synthesis.methodologicalNotes %></p>
+                </div>
+                <% } %>
+                <% } else { %>
+                <p class="text-[13px] text-muted">Synthesis has not run yet.</p>
+                <% } %>
+            </div>
+        </section>
+
+        <!-- 8: REPORT -->
+        <section id="panel-report" class="panel">
+            <div class="flex items-center justify-between mb-4 gap-4 flex-wrap">
+                <h2 class="font-mono text-[12px] text-amber tracking-[0.1em] uppercase">Literature review</h2>
+                <div class="flex items-center gap-3">
+                    <% if (rv.citations) { %>
+                    <span class="font-mono text-[11.5px] text-muted">
+                        <%= rv.method === 'llm' ? 'AI-drafted' : 'templated' %> · <%= fmt(rv.words) %> words ·
+                        <%= (rv.usedCitations || []).length %> citations
+                    </span>
+                    <% } %>
+                    <% if (reportMd) { %>
+                    <a href="#panel-report" id="copy-md"
+                        class="font-mono text-[11px] uppercase tracking-wider px-3 py-1.5 border border-border text-muted hover:text-amber hover:border-amber/50 transition-colors no-underline cursor-pointer">
+                        Copy Markdown
+                    </a>
+                    <% } %>
+                </div>
+            </div>
+            <div class="bg-surface border border-border px-7 py-7">
+                <% if (reportHtml) { %>
+                <article class="prose-review max-w-3xl"><%- reportHtml %></article>
+                <script type="application/json" id="report-md"><%- JSON.stringify(reportMd).replace(/</g, '\\u003c') %></script>
+                <% } else { %>
+                <p class="text-[13px] text-muted">The review will appear here once step 8 completes.</p>
+                <% } %>
+            </div>
+        </section>
+
+        <!-- 9: VERIFICATION -->
+        <section id="panel-verify" class="panel">
+            <div class="bg-surface border border-border p-6 mb-5">
+                <div class="flex items-center justify-between mb-5">
+                    <h2 class="font-mono text-[12px] text-amber tracking-[0.1em] uppercase">Citation verification</h2>
+                    <span class="font-mono text-[11.5px] text-muted">
+                        <%= fmt(vf.citationsUsed || 0) %> cited ·
+                        <%= fmt(vf.claimsAudited || 0) %> claims audited
+                    </span>
+                </div>
+                <div class="grid grid-cols-2 md:grid-cols-5 gap-3 mb-6">
+                    <div class="bg-bg border border-border p-4 text-center">
+                        <p class="font-mono text-[22px] text-textHi"><%= fmt(vf.citationsUsed || 0) %></p>
+                        <p class="text-[10.5px] text-muted uppercase tracking-wider mt-1">Citations</p>
+                    </div>
+                    <div class="bg-bg border border-border p-4 text-center">
+                        <p class="font-mono text-[22px] text-green"><%= fmt(vf.doiVerified || 0) %>/<%= fmt(vf.doiChecked || 0) %></p>
+                        <p class="text-[10.5px] text-muted uppercase tracking-wider mt-1">DOIs resolved</p>
+                    </div>
+                    <div class="bg-bg border border-border p-4 text-center">
+                        <p class="font-mono text-[22px] text-green"><%= fmt(vf.supported || 0) %></p>
+                        <p class="text-[10.5px] text-muted uppercase tracking-wider mt-1">Supported</p>
+                    </div>
+                    <div class="bg-bg border border-border p-4 text-center">
+                        <p class="font-mono text-[22px] text-amber"><%= fmt(vf.partial || 0) %></p>
+                        <p class="text-[10.5px] text-muted uppercase tracking-wider mt-1">Partial</p>
+                    </div>
+                    <div class="bg-bg border border-border p-4 text-center">
+                        <p class="font-mono text-[22px] text-red"><%= fmt(vf.unsupported || 0) %></p>
+                        <p class="text-[10.5px] text-muted uppercase tracking-wider mt-1">Unsupported</p>
+                    </div>
+                </div>
+
+                <% if ((vf.mapping || []).length) { %>
+                <p class="text-[11px] text-muted uppercase tracking-wider mb-2">Reference integrity</p>
+                <table class="data mb-6">
+                    <thead>
+                        <tr>
+                            <th class="w-14">Ref</th>
+                            <th>Cited work</th>
+                            <th class="w-24">Exists</th>
+                            <th class="w-1/3">Check detail</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <% vf.mapping.forEach(m => { %>
+                        <tr>
+                            <td class="font-mono text-amber">[<%= m.n %>]</td>
+                            <td class="text-textHi"><%= m.title %></td>
+                            <td class="font-mono text-[11.5px] <%= m.exists === 'verified' ? 'text-green' : m.exists === 'source-record' ? 'text-textBase' : 'text-red' %>">
+                                <%= m.exists %>
+                            </td>
+                            <td class="text-muted text-[12px]"><%= m.detail %></td>
+                        </tr>
+                        <% }) %>
+                    </tbody>
+                </table>
+                <% } %>
+
+                <% if ((vf.checks || []).length) { %>
+                <p class="text-[11px] text-muted uppercase tracking-wider mb-2">Claim support audit</p>
+                <table class="data">
+                    <thead>
+                        <tr>
+                            <th class="w-16">Cite</th>
+                            <th>Claim</th>
+                            <th class="w-28">Support</th>
+                            <th class="w-1/3">Note</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <% vf.checks.forEach(c => { %>
+                        <tr>
+                            <td class="font-mono text-amber">[<%= c.citation %>]</td>
+                            <td class="text-textBase"><%= c.claim %></td>
+                            <td class="font-mono text-[11.5px] <%= c.support === 'supported' ? 'text-green' : c.support === 'partial' ? 'text-amber' : c.support === 'unsupported' ? 'text-red' : 'text-muted' %>">
+                                <%= c.support %>
+                            </td>
+                            <td class="text-muted text-[12px]"><%= c.note %></td>
+                        </tr>
+                        <% }) %>
+                    </tbody>
+                </table>
+                <% } %>
+
+                <% if (!vf.citationsUsed) { %>
+                <p class="text-[13px] text-muted">Verification runs as the final pipeline step.</p>
+                <% } %>
+                <% if (vf.aiNote) { %>
+                <p class="text-[12px] text-muted mt-4"><%= vf.aiNote %></p>
+                <% } %>
+            </div>
+        </section>
+
+    </div>
+
+    <footer class="relative z-[1] border-t border-border px-7 py-5 flex items-center justify-between">
+        <span class="font-mono text-[11px] text-muted tracking-[0.06em]">
+            arXiv<span class="text-amber">Search</span> — Systematic Review Pipeline
+        </span>
+        <a href="/review" class="text-[12px] text-muted hover:text-amber transition-colors no-underline">New review</a>
+    </footer>
+
+    <script>
+        (function () {
+            const reviewId = <%- JSON.stringify(review.id) %>;
+            const initialStatus = <%- JSON.stringify(review.status) %>;
+            const isRunning = <%- JSON.stringify(running) %>;
+
+            /* ---------- tabs ---------- */
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+                    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+                    btn.classList.add('active');
+                    document.getElementById('panel-' + btn.dataset.tab).classList.add('active');
+                });
+            });
+
+            /* ---------- copy markdown ---------- */
+            const copyBtn = document.getElementById('copy-md');
+            if (copyBtn) {
+                copyBtn.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    const el = document.getElementById('report-md');
+                    if (!el) return;
+                    const md = JSON.parse(el.textContent);
+                    navigator.clipboard.writeText(md).then(() => {
+                        copyBtn.textContent = 'Copied ✓';
+                        setTimeout(() => (copyBtn.textContent = 'Copy Markdown'), 1800);
+                    });
+                });
+            }
+
+            /* ---------- live log ---------- */
+            const logEl = document.getElementById('log');
+            const appendLog = (message, at) => {
+                const line = document.createElement('div');
+                line.className = 'text-textBase';
+                const time = document.createElement('span');
+                time.className = 'text-muted mr-2';
+                time.textContent = at ? new Date(at).toLocaleTimeString() : '';
+                line.appendChild(time);
+                line.appendChild(document.createTextNode(message));
+                logEl.appendChild(line);
+                logEl.scrollTop = logEl.scrollHeight;
+                while (logEl.children.length > 400) logEl.removeChild(logEl.firstChild);
+            };
+
+            /* ---------- step row updates ---------- */
+            const statusClass = {
+                done: 'text-green border-green/40', running: 'text-amber border-amber/40 animate-pulse',
+                failed: 'text-red border-red/40', pending: 'text-muted border-border',
+            };
+            const statusTextClass = {
+                done: 'text-green', running: 'text-amber', failed: 'text-red', pending: 'text-muted',
+            };
+
+            const applyStep = (s) => {
+                const row = document.getElementById('step-' + s.step_no);
+                if (!row) return;
+                const icon = row.querySelector('.step-icon');
+                icon.className = 'step-icon font-mono text-[12px] w-7 h-7 border flex items-center justify-center shrink-0 mt-0.5 ' + (statusClass[s.status] || statusClass.pending);
+                icon.textContent = s.status === 'done' ? '✓' : s.status === 'failed' ? '!' : s.step_no;
+                const label = row.querySelector('.step-status');
+                if (label) {
+                    label.className = 'step-status font-mono text-[10px] uppercase tracking-wider ' + (statusTextClass[s.status] || 'text-muted');
+                    label.textContent = s.status;
+                }
+                if (s.summary) row.querySelector('.step-summary').textContent = s.summary;
+                const done = document.querySelectorAll('#step-list .step-status').length
+                    ? [...document.querySelectorAll('#step-list .step-status')].filter(el => el.textContent.trim() === 'done').length
+                    : 0;
+                document.getElementById('progress-count').textContent = done + '/9';
+            };
+
+            const setBadge = (status) => {
+                const badge = document.getElementById('status-badge');
+                badge.textContent = status;
+                badge.className = 'font-mono text-[11px] uppercase tracking-widest px-4 py-2 border shrink-0 ' + (
+                    status === 'completed' ? 'text-green border-green/40'
+                    : status === 'failed' ? 'text-red border-red/40'
+                    : status === 'running' ? 'text-amber border-amber/40 animate-pulse'
+                    : 'text-muted border-border');
+            };
+
+            /* ---------- SSE ---------- */
+            if (isRunning && window.EventSource) {
+                const es = new EventSource('/api/review/' + reviewId + '/events');
+                let finished = false;
+
+                es.onmessage = (e) => {
+                    let ev;
+                    try { ev = JSON.parse(e.data); } catch { return; }
+
+                    if (ev.type === 'snapshot') {
+                        (ev.steps || []).forEach(applyStep);
+                        setBadge(ev.status);
+                    } else if (ev.type === 'step') {
+                        applyStep(ev);
+                        if (ev.status === 'done' && ev.detail) {
+                            appendLog('— ' + ev.name + ' updated (refreshing view…)', new Date().toISOString());
+                        }
+                    } else if (ev.type === 'log') {
+                        appendLog(ev.message, ev.at);
+                    } else if (ev.type === 'status') {
+                        setBadge(ev.status);
+                    } else if (ev.type === 'done') {
+                        finished = true;
+                        setBadge(ev.status);
+                        appendLog(ev.status === 'completed' ? 'Pipeline complete — loading results…' : 'Pipeline failed.', new Date().toISOString());
+                        es.close();
+                        setTimeout(() => location.reload(), ev.status === 'completed' ? 900 : 2500);
+                    }
+                };
+
+                es.onerror = () => {
+                    // Fallback: poll state; reload once the pipeline is no longer running
+                    if (finished) return;
+                    es.close();
+                    const poll = async () => {
+                        try {
+                            const res = await fetch('/api/review/' + reviewId + '/state');
+                            const data = await res.json();
+                            (data.steps || []).forEach(applyStep);
+                            setBadge(data.status);
+                            if (data.status === 'completed' || data.status === 'failed') {
+                                location.reload();
+                                return;
+                            }
+                        } catch { /* ignore */ }
+                        setTimeout(poll, 4000);
+                    };
+                    setTimeout(poll, 4000);
+                };
+            }
+        })();
+    </script>
+
+</body>
+
+</html>

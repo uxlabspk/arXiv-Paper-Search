@@ -173,6 +173,91 @@ export const filterPapersWithAI = async (
 };
 
 /**
+ * Generic single-turn JSON chat completion used by the review pipeline
+ * (query expansion, screening, evidence extraction, synthesis, drafting,
+ * citation verification).
+ *
+ * Returns `null` when AI is disabled/unconfigured or every attempt failed —
+ * callers fall back to deterministic heuristics.
+ */
+export const chatJSON = async <T = any>(
+  system: string,
+  user: string,
+  options: { maxTokens?: number; temperature?: number; attempts?: number } = {}
+): Promise<T | null> => {
+  const config = getDefaultConfig();
+  if (!config.enabled || !config.apiKey) return null;
+
+  const { maxTokens = 2500, temperature = 0.2, attempts = 2 } = options;
+
+  for (let attempt = 0; attempt < attempts; attempt++) {
+    try {
+      const response = await axios.post(
+        config.endpoint,
+        {
+          model: config.model,
+          messages: [
+            { role: 'system', content: system },
+            { role: 'user', content: user },
+          ],
+          temperature,
+          max_tokens: maxTokens,
+          response_format: { type: 'json_object' },
+        },
+        {
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${config.apiKey}`,
+          },
+          timeout: 90000,
+        }
+      );
+
+      const content = response.data?.choices?.[0]?.message?.content;
+      if (!content) continue;
+      return parseLooseJSON<T>(content);
+    } catch (err: any) {
+      const status = err?.response?.status;
+      const msg = err instanceof Error ? err.message : String(err);
+      console.error(`chatJSON attempt ${attempt + 1} failed:`, msg);
+      // Auth / billing / quota failures will not recover on retry
+      if (status === 401 || status === 402 || status === 403) return null;
+    }
+  }
+  return null;
+};
+
+/** True when the AI backend is configured and enabled. */
+export const aiAvailable = (): boolean => {
+  const config = getDefaultConfig();
+  return config.enabled && !!config.apiKey;
+};
+
+/** Parse JSON, tolerating markdown fences and trailing commentary. */
+export function parseLooseJSON<T>(text: string): T | null {
+  const cleaned = text
+    .trim()
+    .replace(/^```(?:json)?\s*/i, '')
+    .replace(/\s*```$/, '');
+  try {
+    return JSON.parse(cleaned) as T;
+  } catch {
+    const start = cleaned.search(/[{[]/);
+    if (start >= 0) {
+      const end = Math.max(cleaned.lastIndexOf('}'), cleaned.lastIndexOf(']'));
+      if (end > start) {
+        try {
+          return JSON.parse(cleaned.slice(start, end + 1)) as T;
+        } catch {
+          /* fall through */
+        }
+      }
+    }
+    return null;
+  }
+}
+
+/**
  * Get AI service configuration
  */
 export const getAIConfig = (): AIConfig => {

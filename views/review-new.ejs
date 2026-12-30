@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Systematic Review — New</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@300;400;500;600&display=swap"
+        rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        bg: '#0e0e0e', surface: '#161616', surface2: '#1f1f1f',
+                        border: '#2a2a2a', borderHi: '#3d3d3d', amber: '#e8a735',
+                        amberDim: '#c08820', cream: '#f5ead8', muted: '#7a7a7a',
+                        textBase: '#d9d9d9', textHi: '#f0f0f0', red: '#e05252',
+                        green: '#5fc88f',
+                    },
+                    fontFamily: {
+                        mono: ['"IBM Plex Mono"', 'monospace'],
+                        serif: ['"Libre Baskerville"', 'serif'],
+                        sans: ['"DM Sans"', 'sans-serif'],
+                    },
+                    boxShadow: { amber: '0 0 0 3px rgba(232,167,53,0.12)' },
+                    keyframes: { fadeUp: { from: { opacity: '0', transform: 'translateY(12px)' }, to: { opacity: '1', transform: 'translateY(0)' } } },
+                    animation: { fadeUp: 'fadeUp 0.4s both' },
+                },
+            },
+        }
+    </script>
+    <style>
+        html { scroll-behavior: smooth; }
+        body::before {
+            content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 0;
+            background-image: linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px),
+                             linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px);
+            background-size: 40px 40px;
+        }
+        .logo-mark::after { content: ''; position: absolute; inset: 3px; background: #e8a735; opacity: 0.15; }
+        .toggle-checkbox:checked { right: 0; border-color: #e8a735; }
+        .toggle-checkbox:checked + .toggle-label { background-color: #e8a735; }
+        .toggle-checkbox:checked + .toggle-label .inner-circle { transform: translateX(calc(100% - 4px)); background-color: #0e0e0e; }
+        textarea { resize: vertical; }
+    </style>
+</head>
+
+<body class="font-sans bg-bg text-textBase min-h-screen overflow-x-hidden antialiased">
+
+    <div class="fixed rounded-full pointer-events-none z-0 w-[600px] h-[600px] -top-[200px] -left-[150px] blur-[120px]"
+        style="background:rgba(232,167,53,0.06)"></div>
+
+    <!-- HEADER -->
+    <header class="sticky top-0 z-[100] bg-bg/85 backdrop-blur-xl border-b border-border">
+        <div class="container mx-auto px-7 h-16 flex items-center justify-between">
+            <a href="/" class="flex items-center gap-3.5 no-underline">
+                <div class="logo-mark w-9 h-9 border border-amber flex items-center justify-center relative">
+                    <svg class="w-[18px] h-[18px] text-amber relative z-10" fill="none" viewBox="0 0 24 24"
+                        stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round"
+                            d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                    </svg>
+                </div>
+                <span class="font-mono text-[15px] font-semibold text-textHi tracking-[0.05em]">
+                    arXiv<span class="text-amber">Search</span>
+                </span>
+            </a>
+            <nav class="hidden md:flex items-center gap-6">
+                <a href="/" class="text-[13px] font-medium text-muted hover:text-textHi transition-colors no-underline">Quick
+                    Search</a>
+                <span class="font-mono text-[11px] text-amber tracking-[0.08em] uppercase">Systematic Review</span>
+                <div class="w-px h-5 bg-border"></div>
+                <a href="https://github.com/uxlabspk/arXiv-Paper-Search"
+                    class="text-[13px] font-medium text-muted hover:text-textHi transition-colors no-underline">GitHub</a>
+            </nav>
+        </div>
+    </header>
+
+    <div class="relative z-[1] container mx-auto px-5 py-12 max-w-4xl">
+
+        <div class="mb-10 animate-fadeUp">
+            <p class="font-mono text-[11px] text-amber tracking-[0.14em] uppercase mb-3">9-step evidence pipeline</p>
+            <h1 class="font-serif text-[36px] md:text-[44px] text-textHi italic leading-tight mb-4">
+                Systematic <em class="text-amber not-italic">Literature</em> Review
+            </h1>
+            <p class="text-muted max-w-2xl">
+                Enter a research question. The pipeline expands it into search queries, discovers papers across
+                multiple repositories concurrently, deduplicates, screens, retrieves full text, extracts evidence,
+                synthesises findings, writes the review and verifies every citation.
+            </p>
+        </div>
+
+        <!-- PIPELINE OVERVIEW -->
+        <div class="grid grid-cols-2 md:grid-cols-3 gap-2.5 mb-10">
+            <% const steps = [
+                ['1', 'Understand', 'Keywords, synonyms, queries'],
+                ['2', 'Discover', 'Concurrent multi-source search'],
+                ['3', 'Deduplicate', 'DOI / id / title matching'],
+                ['4', 'Screen', 'Rank + include/exclude reasons'],
+                ['5', 'Full text', 'Legal PDFs + extraction'],
+                ['6', 'Evidence', 'Methods, results, limits'],
+                ['7', 'Synthesise', 'Themes, gaps, disagreements'],
+                ['8', 'Review', 'Structured cited document'],
+                ['9', 'Verify', 'Citation + claim checking'],
+            ]; %>
+            <% steps.forEach(([n, t, d]) => { %>
+            <div class="bg-surface border border-border px-4 py-3.5">
+                <div class="flex items-baseline gap-2.5">
+                    <span class="font-mono text-amber text-[13px] font-semibold"><%= n %></span>
+                    <span class="text-textHi text-[13px] font-medium"><%= t %></span>
+                </div>
+                <p class="text-[11.5px] text-muted mt-1 leading-snug"><%= d %></p>
+            </div>
+            <% }) %>
+        </div>
+
+        <!-- FORM -->
+        <div class="bg-surface border border-border rounded-lg px-7 py-8 mb-12 animate-fadeUp">
+            <form action="/review/new" method="POST">
+                <div class="mb-7">
+                    <label for="question"
+                        class="block text-[12px] font-medium text-muted tracking-[0.04em] uppercase mb-2">Research
+                        question</label>
+                    <textarea id="question" name="question" rows="3" required minlength="10"
+                        placeholder="e.g. How do retrieval-augmented generation systems affect factual consistency in large language model outputs?"
+                        class="w-full bg-bg border border-border px-3.5 py-3 font-sans text-sm text-textHi outline-none placeholder-muted focus:border-amber focus:shadow-amber transition-[border-color,box-shadow]"></textarea>
+                    <p class="text-[11.5px] text-muted mt-1.5">Be specific — the AI expands it into keywords, synonyms and boolean queries.</p>
+                </div>
+
+                <div class="grid md:grid-cols-2 gap-5 mb-7">
+                    <div>
+                        <div class="flex justify-between items-center mb-2">
+                            <label class="text-[12px] font-medium text-muted tracking-[0.04em] uppercase">Max papers
+                                included</label>
+                            <span class="font-mono text-[13px] font-semibold text-amber" id="inc-display"><%= defaults.maxInclude %></span>
+                        </div>
+                        <input type="range" name="max_include" min="5" max="100" step="5" value="<%= defaults.maxInclude %>"
+                            oninput="document.getElementById('inc-display').textContent = this.value"
+                            class="w-full h-[3px] bg-border outline-none cursor-pointer">
+                        <p class="text-[11.5px] text-muted mt-1.5">Screening ceiling after deduplication.</p>
+                    </div>
+                    <div>
+                        <div class="flex justify-between items-center mb-2">
+                            <label class="text-[12px] font-medium text-muted tracking-[0.04em] uppercase">Max results per
+                                source</label>
+                            <span class="font-mono text-[13px] font-semibold text-amber" id="src-display"><%= defaults.maxPerSource %></span>
+                        </div>
+                        <input type="range" name="max_per_source" min="5" max="100" step="5" value="<%= defaults.maxPerSource %>"
+                            oninput="document.getElementById('src-display').textContent = this.value"
+                            class="w-full h-[3px] bg-border outline-none cursor-pointer">
+                        <p class="text-[11.5px] text-muted mt-1.5">Capped per repository to respect API limits.</p>
+                    </div>
+                </div>
+
+                <div class="mb-7">
+                    <label class="block text-[12px] font-medium text-muted tracking-[0.04em] uppercase mb-3">Discovery
+                        sources</label>
+                    <div class="grid grid-cols-2 md:grid-cols-3 gap-2">
+                        <% sources.forEach(s => { %>
+                        <label class="flex items-center gap-2.5 bg-bg border border-border px-3 py-2.5 cursor-pointer hover:border-borderHi transition-colors">
+                            <input type="checkbox" name="sources" value="<%= s.id %>" checked
+                                class="accent-amber w-3.5 h-3.5">
+                            <span class="text-[13px] text-textBase"><%= s.label %></span>
+                        </label>
+                        <% }) %>
+                    </div>
+                    <% if (aiEnabled) { %>
+                    <p class="text-[11.5px] text-muted mt-2">
+                        Optional sources requiring API keys (CORE) are listed only when configured.
+                    </p>
+                    <% } %>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-8 mb-8">
+                    <div class="flex items-center gap-3">
+                        <span class="text-[12px] font-medium text-muted tracking-[0.04em] uppercase">AI stages</span>
+                        <div class="relative inline-block w-10 align-middle select-none">
+                            <input type="checkbox" name="use_ai" id="use-ai" <%= aiEnabled ? 'checked' : '' %>
+                                <%= aiEnabled ? '' : 'disabled' %>
+                                class="toggle-checkbox absolute block w-6 h-6 rounded-full bg-bg border border-border appearance-none cursor-pointer focus:outline-none focus:shadow-amber">
+                            <label for="use-ai"
+                                class="toggle-label block overflow-hidden h-6 rounded-full bg-border cursor-pointer transition-colors <%= aiEnabled ? '' : 'opacity-50 cursor-not-allowed' %>">
+                                <span class="inner-circle block w-4 h-4 rounded-full bg-textHi shadow absolute top-1 left-1 transition-transform"></span>
+                            </label>
+                        </div>
+                        <span class="text-[11.5px] text-muted"><%= aiEnabled ? 'Mistral connected' : 'No API key — heuristic fallbacks' %></span>
+                    </div>
+                    <label class="flex items-center gap-2.5 cursor-pointer">
+                        <input type="checkbox" name="extract_fulltext" checked class="accent-amber w-3.5 h-3.5">
+                        <span class="text-[13px] text-textBase">Retrieve legal full text (Unpaywall / arXiv / OA)</span>
+                    </label>
+                </div>
+
+                <button type="submit"
+                    class="w-full bg-amber text-bg border-none px-5 py-[13px] font-mono text-[13px] font-semibold tracking-[0.08em] uppercase flex items-center justify-center gap-2.5 cursor-pointer hover:bg-cream transition-[background,transform] hover:-translate-y-px">
+                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 3l14 9-14 9V3z" />
+                    </svg>
+                    Start Review Pipeline
+                </button>
+            </form>
+
+            <% if (error) { %>
+            <div class="mt-5 p-4 bg-red/10 border border-red/30 rounded">
+                <p class="text-red text-sm"><%= error %></p>
+            </div>
+            <% } %>
+        </div>
+
+        <!-- PAST REVIEWS -->
+        <% if (reviews.length) { %>
+        <div class="mb-10">
+            <h2 class="font-mono text-[12px] text-muted tracking-[0.1em] uppercase mb-4">Previous reviews</h2>
+            <div class="space-y-2.5">
+                <% reviews.forEach(r => { %>
+                <a href="/review/<%= r.id %>"
+                    class="block bg-surface border border-border px-5 py-4 hover:border-amber/50 transition-colors no-underline group">
+                    <div class="flex items-start justify-between gap-4">
+                        <div class="min-w-0">
+                            <p class="text-[14px] text-textHi group-hover:text-amber transition-colors truncate">
+                                <%= r.question %></p>
+                            <p class="font-mono text-[11px] text-muted mt-1.5">
+                                <%= new Date(r.created_at).toLocaleString() %> ·
+                                <%= r.steps.filter(s => s.status === 'done').length %>/9 steps
+                                · <%= r.steps.find(s => s.step_no === 4)?.summary || 'not screened yet' %>
+                            </p>
+                        </div>
+                        <span class="font-mono text-[10.5px] uppercase tracking-wider px-2.5 py-1 border shrink-0
+                            <%= r.status === 'completed' ? 'text-green border-green/40'
+                                : r.status === 'failed' ? 'text-red border-red/40'
+                                : r.status === 'running' ? 'text-amber border-amber/40' : 'text-muted border-border' %>">
+                            <%= r.status %>
+                        </span>
+                    </div>
+                </a>
+                <% }) %>
+            </div>
+        </div>
+        <% } %>
+
+    </div>
+
+    <footer class="relative z-[1] border-t border-border px-7 py-5 flex items-center justify-between">
+        <span class="font-mono text-[11px] text-muted tracking-[0.06em]">
+            arXiv<span class="text-amber">Search</span> — Systematic Review Pipeline
+        </span>
+        <span class="text-[12px] text-muted">Built with Node.js &amp; Express</span>
+    </footer>
+
+</body>
+
+</html>

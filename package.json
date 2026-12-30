@@ -1,7 +1,7 @@
 {
   "name": "arxiv-paper-search",
   "version": "1.0.0",
-  "description": "A streamlined Streamlit web application for searching and exploring academic papers from arXiv, the world's largest open-access archive of scientific research.",
+  "description": "Dark-themed academic search app (arXiv + quick search) with a 9-step systematic literature review pipeline: multi-source discovery, deduplication, screening, full-text retrieval, evidence extraction, synthesis, review drafting and citation verification.",
   "main": "index.js",
   "scripts": {
     "start": "tsx src/index.ts",
@@ -26,7 +26,9 @@
     "dotenv": "^17.4.0",
     "ejs": "^5.0.1",
     "express": "^5.2.1",
-    "fast-xml-parser": "^5.5.10"
+    "fast-xml-parser": "^5.5.10",
+    "marked": "^18.4.5",
+    "unpdf": "^3.1.1"
   },
   "devDependencies": {
     "@tailwindcss/cli": "^4.2.2",
